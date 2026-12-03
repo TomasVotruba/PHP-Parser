@@ -1,3 +1,4 @@
 corpus/
 results/*
-!results/baseline-*.txt
+!results/upstream-*.txt
+!results/faster-*.txt

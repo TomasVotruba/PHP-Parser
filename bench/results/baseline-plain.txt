@@ -1,7 +1,0 @@
-PHP 8.4.28, 2000 files, 7.7 MB, 5 iterations
-
-lex       median    198.8 ms   min    196.1 ms
-parse     median   2166.6 ms   min   2053.4 ms
-traverse  median    654.5 ms   min    633.3 ms
-print     median    828.9 ms   min    715.8 ms
-fprint    median   6439.3 ms   min   5730.1 ms

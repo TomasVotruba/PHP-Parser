@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A/B compare current working tree against a git ref (default HEAD), alternating runs pinned to one core.
-# Reports wall time and, as a far less noisy signal, CPU instructions and cycles from perf.
+# Reports CPU instructions and cycles from perf, far less noisy than wall time. MODE=jit enables opcache + JIT.
 # Usage: bench/ab.sh [ref] [rounds] [run.php options...]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,7 +15,7 @@ rm -rf "$BASE_DIR/vendor" && cp -r vendor "$BASE_DIR/vendor" && composer dump-au
 CORE="${CORE:-2}"
 run() {
     local out
-    out=$(perf stat -e instructions,cycles -x, -o /dev/fd/3 taskset -c "$CORE" bench/bench.sh plain "$@" 3>&1 1>/dev/null 2>/dev/null \
+    out=$(perf stat -e instructions,cycles -x, -o /dev/fd/3 taskset -c "$CORE" bench/bench.sh "${MODE:-plain}" "$@" 3>&1 1>/dev/null 2>/dev/null \
         | awk -F, '/instructions|cycles/ {printf "%s %.3fG  ", $3, $1/1e9}')
     echo "$out"
 }
