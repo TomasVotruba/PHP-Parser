@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 
-// Usage: php bench/run.php [--iterations=N] [--limit=FILES] [--only=lex,parse,traverse,print,fprint]
+// Usage: php bench/run.php [--iterations=N] [--limit=FILES] [--only=lex,parse,traverse,print,fprint,fprint-mod] [--autoload=FILE]
 
 use PhpParser\Lexer;
 use PhpParser\NodeTraverser;
@@ -9,15 +9,16 @@ use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
 use PhpParser\PrettyPrinter\Standard;
 
-require __DIR__ . '/../vendor/autoload.php';
 
 ini_set('memory_limit', '-1');
 ini_set('xdebug.mode', 'off');
 
-$opts = $benchOpts ?? getopt('', ['iterations::', 'limit::', 'only::', 'corpus::']);
+$opts = $benchOpts ?? getopt('', ['iterations::', 'limit::', 'only::', 'corpus::', 'autoload::']);
+require $opts['autoload'] ?? __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/MutatingVisitor.php';
 $iterations = (int) ($opts['iterations'] ?? 5);
 $limit = (int) ($opts['limit'] ?? 2000);
-$only = isset($opts['only']) ? explode(',', $opts['only']) : ['lex', 'parse', 'traverse', 'print', 'fprint'];
+$only = isset($opts['only']) ? explode(',', $opts['only']) : ['lex', 'parse', 'traverse', 'print', 'fprint', 'fprint-mod'];
 $corpusDir = $opts['corpus'] ?? __DIR__ . '/corpus/symfony/src';
 
 if (!is_dir($corpusDir)) {
@@ -80,6 +81,15 @@ $cases = [
     },
     'fprint' => function () use ($codes, $parser, $printer) {
         $traverser = new NodeTraverser(new CloningVisitor());
+        foreach ($codes as $code) {
+            $oldStmts = $parser->parse($code);
+            $oldTokens = $parser->getTokens();
+            $newStmts = $traverser->traverse($oldStmts);
+            $printer->printFormatPreserving($newStmts, $oldStmts, $oldTokens);
+        }
+    },
+    'fprint-mod' => function () use ($codes, $parser, $printer) {
+        $traverser = new NodeTraverser(new CloningVisitor(), new PhpParserBench\MutatingVisitor());
         foreach ($codes as $code) {
             $oldStmts = $parser->parse($code);
             $oldTokens = $parser->getTokens();

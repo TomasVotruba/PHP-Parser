@@ -7,12 +7,10 @@
 //   --autoload  use another checkout, e.g. pristine upstream, to write the baseline
 
 use PhpParser\ErrorHandler\Collecting;
-use PhpParser\Node;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\CloningVisitor;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\ParserFactory;
-use PhpParser\NodeVisitorAbstract;
 use PhpParser\PrettyPrinter\Standard;
 
 $opts = getopt('', ['write', 'corpus::', 'jobs::', 'shard::', 'autoload::']);
@@ -20,25 +18,7 @@ $autoload = $opts['autoload'] ?? __DIR__ . '/../vendor/autoload.php';
 require $autoload;
 ini_set('memory_limit', '-1');
 
-// Sparse, deterministic edits, similar to what refactoring tools do
-final class MutatingVisitor extends NodeVisitorAbstract {
-    public function leaveNode(Node $node) {
-        if ($node instanceof Node\Stmt\ClassMethod) {
-            $node->name = new Node\Identifier($node->name->toString() . 'Renamed');
-            if ($node->stmts !== null && count($node->stmts) > 1) {
-                array_shift($node->stmts);
-            }
-        } elseif ($node instanceof Node\Scalar\String_ && strlen($node->value) % 3 === 0) {
-            return new Node\Scalar\String_($node->value . '!');
-        } elseif ($node instanceof Node\Expr\MethodCall && $node->name instanceof Node\Identifier
-            && strlen($node->name->name) % 4 === 0) {
-            $node->args[] = new Node\Arg(new Node\Expr\Variable('extra'));
-        } elseif ($node instanceof Node\Stmt\Return_ && $node->expr instanceof Node\Expr\Variable) {
-            return new Node\Stmt\Return_(new Node\Expr\BinaryOp\Coalesce($node->expr, new Node\Expr\ConstFetch(new Node\Name('null'))));
-        }
-        return null;
-    }
-}
+require_once __DIR__ . '/MutatingVisitor.php';
 $corpusDir = $opts['corpus'] ?? __DIR__ . '/corpus/symfony/src';
 $baselineFile = __DIR__ . '/results/verify-baseline.txt';
 
@@ -68,7 +48,7 @@ if (isset($opts['shard'])) {
             $out .= "\0" . $printer->prettyPrintFile($stmts);
             $newStmts = (new NodeTraverser(new CloningVisitor()))->traverse($stmts);
             $out .= "\0" . $printer->printFormatPreserving($newStmts, $stmts, $tokens);
-            $mutated = (new NodeTraverser(new CloningVisitor(), new MutatingVisitor()))->traverse($stmts);
+            $mutated = (new NodeTraverser(new CloningVisitor(), new \PhpParserBench\MutatingVisitor()))->traverse($stmts);
             $out .= "\0" . $printer->printFormatPreserving($mutated, $stmts, $tokens);
             $resolved = (new NodeTraverser(new NameResolver()))->traverse($stmts);
             $out .= "\0" . json_encode($resolved);
