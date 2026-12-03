@@ -1,0 +1,104 @@
+<?php declare(strict_types=1);
+
+// Usage: php bench/run.php [--iterations=N] [--limit=FILES] [--only=lex,parse,traverse,print,fprint]
+
+use PhpParser\Lexer;
+use PhpParser\NodeTraverser;
+use PhpParser\NodeVisitor\CloningVisitor;
+use PhpParser\NodeVisitor\NameResolver;
+use PhpParser\ParserFactory;
+use PhpParser\PrettyPrinter\Standard;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+ini_set('memory_limit', '-1');
+ini_set('xdebug.mode', 'off');
+
+$opts = $benchOpts ?? getopt('', ['iterations::', 'limit::', 'only::', 'corpus::']);
+$iterations = (int) ($opts['iterations'] ?? 5);
+$limit = (int) ($opts['limit'] ?? 2000);
+$only = isset($opts['only']) ? explode(',', $opts['only']) : ['lex', 'parse', 'traverse', 'print', 'fprint'];
+$corpusDir = $opts['corpus'] ?? __DIR__ . '/corpus/symfony/src';
+
+if (!is_dir($corpusDir)) {
+    fwrite(STDERR, "Corpus missing, run bench/fetch-corpus.sh first\n");
+    exit(1);
+}
+
+$files = [];
+$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($corpusDir, FilesystemIterator::SKIP_DOTS));
+foreach ($it as $file) {
+    if ($file->getExtension() === 'php') {
+        $files[] = $file->getPathname();
+    }
+}
+sort($files);
+
+$parser = (new ParserFactory())->createForNewestSupportedVersion();
+$codes = [];
+foreach ($files as $file) {
+    $code = file_get_contents($file);
+    try {
+        $parser->parse($code);
+    } catch (PhpParser\Error $e) {
+        continue; // skip intentionally invalid fixtures
+    }
+    $codes[] = $code;
+    if (count($codes) >= $limit) {
+        break;
+    }
+}
+
+$bytes = array_sum(array_map('strlen', $codes));
+printf("PHP %s, %d files, %.1f MB, %d iterations\n\n", PHP_VERSION, count($codes), $bytes / 1e6, $iterations);
+
+$lexer = new Lexer\Emulative();
+$asts = array_map([$parser, 'parse'], $codes);
+$printer = new Standard();
+
+$cases = [
+    'lex' => function () use ($codes, $lexer) {
+        foreach ($codes as $code) {
+            $lexer->tokenize($code);
+        }
+    },
+    'parse' => function () use ($codes, $parser) {
+        foreach ($codes as $code) {
+            $parser->parse($code);
+        }
+    },
+    'traverse' => function () use ($asts) {
+        $traverser = new NodeTraverser(new NameResolver());
+        foreach ($asts as $ast) {
+            $traverser->traverse($ast);
+        }
+    },
+    'print' => function () use ($asts, $printer) {
+        foreach ($asts as $ast) {
+            $printer->prettyPrintFile($ast);
+        }
+    },
+    'fprint' => function () use ($codes, $parser, $printer) {
+        $traverser = new NodeTraverser(new CloningVisitor());
+        foreach ($codes as $code) {
+            $oldStmts = $parser->parse($code);
+            $oldTokens = $parser->getTokens();
+            $newStmts = $traverser->traverse($oldStmts);
+            $printer->printFormatPreserving($newStmts, $oldStmts, $oldTokens);
+        }
+    },
+];
+
+foreach ($only as $name) {
+    $fn = $cases[$name];
+    $fn(); // warmup
+    $times = [];
+    for ($i = 0; $i < $iterations; $i++) {
+        gc_collect_cycles();
+        $start = hrtime(true);
+        $fn();
+        $times[] = (hrtime(true) - $start) / 1e6;
+    }
+    sort($times);
+    printf("%-9s median %8.1f ms   min %8.1f ms\n", $name, $times[intdiv(count($times), 2)], $times[0]);
+}
