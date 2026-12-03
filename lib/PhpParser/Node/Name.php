@@ -26,7 +26,8 @@ class Name extends NodeAbstract {
      */
     final public function __construct($name, array $attributes = []) {
         $this->attributes = $attributes;
-        $this->name = self::prepareName($name);
+        // Non-empty strings, the parser's case, need no preparation
+        $this->name = \is_string($name) && $name !== '' ? $name : self::prepareName($name);
     }
 
     public function getSubNodeNames(): array {
