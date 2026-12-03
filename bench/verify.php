@@ -79,6 +79,10 @@ if (isset($opts['write'])) {
     exit(0);
 }
 
+if (!is_file($baselineFile)) {
+    fwrite(STDERR, "No baseline, write one from pristine upstream first: --write --autoload=...\n");
+    exit(1);
+}
 $baseline = file_get_contents($baselineFile);
 if ($baseline === $result) {
     printf("OK: %d files identical to baseline\n", count($lines));
