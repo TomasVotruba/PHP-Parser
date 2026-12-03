@@ -251,10 +251,8 @@ class TokenStream {
                 // TODO Handle non-space indentation
                 if ($indent < 0) {
                     $result .= str_replace("\n" . str_repeat(" ", -$indent), "\n", $text);
-                } elseif ($indent > 0) {
-                    $result .= str_replace("\n", "\n" . str_repeat(" ", $indent), $text);
                 } else {
-                    $result .= $text;
+                    $result .= str_replace("\n", "\n" . str_repeat(" ", $indent), $text);
                 }
             }
         }
@@ -262,9 +260,8 @@ class TokenStream {
     }
 
     /**
-     * Precalculate the indentation at every token position.
-     *
-     * @return int[] Token position to indentation map
+     * Precalculate the indentation at every token position, and the code offsets if the token
+     * positions cannot serve as such.
      */
     private function calcIndentMapAndOffsets(int $tabWidth): void {
         $tokens = $this->tokens;

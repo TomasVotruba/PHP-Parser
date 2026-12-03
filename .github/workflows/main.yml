@@ -27,7 +27,7 @@ jobs:
         env:
           COVERALLS_REPO_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: "php vendor/bin/php-coveralls"
-        if: ${{ success() }}
+        if: ${{ success() && github.repository == 'nikic/PHP-Parser' }}
   tests:
     runs-on: "ubuntu-latest"
     name: "PHP ${{ matrix.php-version }} Unit Tests"
