@@ -16,8 +16,8 @@ class TokenStream {
     private array $indentMap;
     /** @var string Concatenated text of all tokens */
     private string $code;
-    /** @var int[] Map from position to offset in $code */
-    private array $offsets;
+    /** @var int[]|null Map from position to offset in $code, null when the token positions can be used */
+    private ?array $offsets;
 
     /**
      * Create token stream instance.
@@ -230,6 +230,11 @@ class TokenStream {
             if ($from >= $to) {
                 return '';
             }
+            if ($this->offsets === null) {
+                $offset = $this->tokens[$from]->pos;
+                $end = isset($this->tokens[$to]) ? $this->tokens[$to]->pos : \strlen($this->code);
+                return \substr($this->code, $offset, $end - $offset);
+            }
             $offset = $this->offsets[$from];
             return \substr($this->code, $offset, $this->offsets[$to] - $offset);
         }
@@ -263,35 +268,55 @@ class TokenStream {
      */
     private function calcIndentMapAndOffsets(int $tabWidth): void {
         $tokens = $this->tokens;
-        $indentMap = [];
-        $offsets = [];
-        $indent = 0;
-        $offset = 0;
-        foreach ($tokens as $i => $token) {
-            $indentMap[] = $indent;
-            $offsets[] = $offset;
-            $content = $token->text;
-            $offset += \strlen($content);
+        $numTokens = \count($tokens);
+        $this->code = \implode('', \array_column($tokens, 'text'));
 
-            if ($token->id === \T_WHITESPACE) {
-                $newlinePos = \strrpos($content, "\n");
-                if (false !== $newlinePos) {
-                    $indent = $this->getIndent(\substr($content, $newlinePos + 1), $tabWidth);
-                } elseif ($i === 1 && $tokens[0]->id === \T_OPEN_TAG &&
-                          $tokens[0]->text[\strlen($tokens[0]->text) - 1] === "\n") {
-                    // Special case: Newline at the end of opening tag followed by whitespace.
-                    $indent = $this->getIndent($content, $tabWidth);
-                }
+        // Only whitespace containing a newline changes the indentation, so visit just whitespace
+        // tokens and fill the runs in between with array_fill().
+        $segments = [];
+        $indent = 0;
+        $runStart = 0;
+        foreach (\array_keys(\array_column($tokens, 'id'), \T_WHITESPACE, true) as $i) {
+            $content = $tokens[$i]->text;
+            $newlinePos = \strrpos($content, "\n");
+            if (false !== $newlinePos) {
+                $newIndent = $this->getIndent(\substr($content, $newlinePos + 1), $tabWidth);
+            } elseif ($i === 1 && $tokens[0]->id === \T_OPEN_TAG &&
+                      $tokens[0]->text[\strlen($tokens[0]->text) - 1] === "\n") {
+                // Special case: Newline at the end of opening tag followed by whitespace.
+                $newIndent = $this->getIndent($content, $tabWidth);
+            } else {
+                continue;
+            }
+
+            if ($newIndent !== $indent) {
+                // Positions up to and including this token are preceded by the old indentation
+                $segments[] = \array_fill(0, $i + 1 - $runStart, $indent);
+                $runStart = $i + 1;
+                $indent = $newIndent;
             }
         }
+        // The last run includes a sentinel for one past end of the file
+        $segments[] = \array_fill(0, $numTokens + 1 - $runStart, $indent);
+        $this->indentMap = \count($segments) === 1 ? $segments[0] : \array_merge(...$segments);
 
-        // Add a sentinel for one past end of the file
-        $indentMap[] = $indent;
+        // Lexer tokens are contiguous, so their positions are offsets into the code. Check it
+        // cheaply at both ends and compute the offsets for any other token array.
+        if ($numTokens > 0 && $tokens[0]->pos === 0
+            && $tokens[$numTokens - 1]->pos + \strlen($tokens[$numTokens - 1]->text) === \strlen($this->code)
+        ) {
+            $this->offsets = null;
+            return;
+        }
+
+        $offsets = [];
+        $offset = 0;
+        foreach ($tokens as $token) {
+            $offsets[] = $offset;
+            $offset += \strlen($token->text);
+        }
         $offsets[] = $offset;
-
-        $this->indentMap = $indentMap;
         $this->offsets = $offsets;
-        $this->code = \implode('', \array_column($tokens, 'text'));
     }
 
     private function getIndent(string $ws, int $tabWidth): int {
