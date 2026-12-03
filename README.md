@@ -5,20 +5,20 @@ Fork of [nikic/PHP-Parser](https://github.com/nikic/PHP-Parser) focused on one t
 
 * **Same public API, no BC breaks.** Drop-in replacement for `nikic/php-parser` 5.x.
 * **Byte-identical output.** Every change is checked against pristine upstream on ~9.4k Symfony files: AST with all attributes and comments, pretty print, format-preserving print (plain and after edits) and name resolution.
-* **Measured.** Each optimization is benchmarked with plain PHP and with opcache + JIT; changes that win in one mode but lose in the other are rejected.
+* **Measured.** Each optimization is benchmarked on plain PHP, the way most CLI tools run.
 
 ### Results
 
-2000 Symfony 7.2 files (7.7 MB), PHP 8.4, best of 3 interleaved rounds, milliseconds:
+2000 Symfony 7.2 files (7.7 MB), PHP 8.4 without opcache, best of 3 interleaved rounds, milliseconds:
 
-| Case | What it does | upstream | faster | | upstream JIT | faster JIT | |
-|---|---|--:|--:|--:|--:|--:|--:|
-| `lex` | tokenize | 196 | 196 | 0% | 158 | 160 | ~0% |
-| `parse` | tokenize + parse | 2141 | 2046 | **-4%** | 1388 | 1373 | -1% |
-| `traverse` | `NameResolver` traversal | 478 | 470 | -2% | 410 | 351 | **-14%** |
-| `print` | pretty print | 587 | 526 | **-10%** | 568 | 561 | -1% |
-| `fprint` | parse + clone + format-preserving print | 7115 | 4527 | **-36%** | 5069 | 3449 | **-32%** |
-| `fprint-mod` | same, with sparse edits | 6592 | 6271 | **-5%** | 5239 | 4993 | **-5%** |
+| Case | What it does | upstream | faster | |
+|---|---|--:|--:|--:|
+| `lex` | tokenize | 196 | 196 | 0% |
+| `parse` | tokenize + parse | 2141 | 2046 | **-4%** |
+| `traverse` | `NameResolver` traversal | 478 | 470 | -2% |
+| `print` | pretty print | 587 | 526 | **-10%** |
+| `fprint` | parse + clone + format-preserving print | 7115 | 4527 | **-36%** |
+| `fprint-mod` | same, with sparse edits | 6592 | 6271 | **-5%** |
 
 Wall time on a laptop varies a few percent between runs; `bench/ab.sh` compares `perf` instruction counts for a steadier signal.
 
@@ -34,7 +34,7 @@ Wall time on a laptop varies a few percent between runs; `bench/ab.sh` compares 
 
 ```bash
 bench/fetch-corpus.sh                    # pinned Symfony 7.2 corpus
-bench/bench.sh plain                     # or "jit"; cases: lex, parse, traverse, print, fprint, fprint-mod
+bench/bench.sh plain                     # cases: lex, parse, traverse, print, fprint, fprint-mod
 bench/bench.sh plain --autoload=/path/to/other/checkout/vendor/autoload.php
 bench/ab.sh HEAD 2 --only=parse          # perf instruction counts, working tree vs a git ref
 php bench/verify.php                     # output identical to the upstream baseline?
