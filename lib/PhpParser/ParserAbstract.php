@@ -233,9 +233,12 @@ abstract class ParserAbstract implements Parser {
         $tokenValue = null;
         $this->tokenPos = -1;
 
-        // Keep stack of start and end attributes
+        // Keep stack of start and end attributes. The stacks are written on every shift and
+        // reduce, so bind them to local references, which is cheaper than property access.
         $this->tokenStartStack = [];
         $this->tokenEndStack = [0];
+        $tokenStartStack = &$this->tokenStartStack;
+        $tokenEndStack = &$this->tokenEndStack;
 
         // Start off in the initial state and keep a stack of previous states
         $state = 0;
@@ -243,6 +246,7 @@ abstract class ParserAbstract implements Parser {
 
         // Semantic value stack (contains values of tokens and semantic action results)
         $this->semStack = [];
+        $semStack = &$this->semStack;
 
         // Current position in the stack(s)
         $stackPos = 0;
@@ -315,9 +319,9 @@ abstract class ParserAbstract implements Parser {
 
                         ++$stackPos;
                         $stateStack[$stackPos] = $state = $action;
-                        $this->semStack[$stackPos] = $tokenValue;
-                        $this->tokenStartStack[$stackPos] = $this->tokenPos;
-                        $this->tokenEndStack[$stackPos] = $this->tokenPos;
+                        $semStack[$stackPos] = $tokenValue;
+                        $tokenStartStack[$stackPos] = $this->tokenPos;
+                        $tokenEndStack[$stackPos] = $this->tokenPos;
                         $symbol = self::SYMBOL_NONE;
 
                         if ($this->errorState) {
@@ -354,7 +358,7 @@ abstract class ParserAbstract implements Parser {
                         if ($callback !== null) {
                             $callback($this, $stackPos);
                         } elseif ($ruleLength > 1) {
-                            $this->semValue = $this->semStack[$stackPos - $ruleLength + 1];
+                            $this->semValue = $semStack[$stackPos - $ruleLength + 1];
                         }
                     } catch (Error $e) {
                         if (-1 === $e->getStartLine()) {
@@ -382,17 +386,17 @@ abstract class ParserAbstract implements Parser {
                         ++$stackPos;
                         $stateStack[$stackPos] = $state;
                         if ($callback !== null) {
-                            $this->semStack[$stackPos] = $this->semValue;
+                            $semStack[$stackPos] = $this->semValue;
                         }
                     } else {
-                        $lastTokenEnd = $this->tokenEndStack[$stackPos + $ruleLength];
+                        $lastTokenEnd = $tokenEndStack[$stackPos + $ruleLength];
                         ++$stackPos;
                         $stateStack[$stackPos]     = $state;
-                        $this->semStack[$stackPos] = $this->semValue;
-                        $this->tokenEndStack[$stackPos] = $lastTokenEnd;
+                        $semStack[$stackPos] = $this->semValue;
+                        $tokenEndStack[$stackPos] = $lastTokenEnd;
                         if ($ruleLength === 0) {
                             // Empty productions use the start attributes of the lookahead token.
-                            $this->tokenStartStack[$stackPos] = $this->tokenPos;
+                            $tokenStartStack[$stackPos] = $this->tokenPos;
                         }
                     }
                 } else {
@@ -429,8 +433,8 @@ abstract class ParserAbstract implements Parser {
 
                             // We treat the error symbol as being empty, so we reset the end attributes
                             // to the end attributes of the last non-error symbol
-                            $this->tokenStartStack[$stackPos] = $this->tokenPos;
-                            $this->tokenEndStack[$stackPos] = $this->tokenEndStack[$stackPos - 1];
+                            $tokenStartStack[$stackPos] = $this->tokenPos;
+                            $tokenEndStack[$stackPos] = $tokenEndStack[$stackPos - 1];
                             break;
 
                         case 3:
