@@ -74,24 +74,22 @@ class Lexer {
             return;
         }
 
-        for ($i = 0; $i < $numTokens; $i++) {
-            $token = $tokens[$i];
-            $id = $token->id;
-            if ($id === \T_BAD_CHARACTER) {
-                $this->handleInvalidCharacter($token, $errorHandler);
-            }
+        // Locate the few interesting tokens with array_keys(), which scans in C instead of a PHP loop.
+        $ids = \array_column($tokens, 'id');
+        foreach (\array_keys($ids, \T_BAD_CHARACTER, true) as $i) {
+            $this->handleInvalidCharacter($tokens[$i], $errorHandler);
+        }
 
-            if ($id === \ord('&')) {
-                $next = $i + 1;
-                while (isset($tokens[$next]) && $tokens[$next]->id === \T_WHITESPACE) {
-                    $next++;
-                }
-                $followedByVarOrVarArg = isset($tokens[$next]) &&
-                    $tokens[$next]->is([\T_VARIABLE, \T_ELLIPSIS]);
-                $token->id = $followedByVarOrVarArg
-                    ? \T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG
-                    : \T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG;
+        foreach (\array_keys($ids, \ord('&'), true) as $i) {
+            $next = $i + 1;
+            while (isset($tokens[$next]) && $tokens[$next]->id === \T_WHITESPACE) {
+                $next++;
             }
+            $followedByVarOrVarArg = isset($tokens[$next]) &&
+                $tokens[$next]->is([\T_VARIABLE, \T_ELLIPSIS]);
+            $tokens[$i]->id = $followedByVarOrVarArg
+                ? \T_AMPERSAND_FOLLOWED_BY_VAR_OR_VARARG
+                : \T_AMPERSAND_NOT_FOLLOWED_BY_VAR_OR_VARARG;
         }
 
         // Check for unterminated comment
