@@ -14,6 +14,10 @@ class TokenStream {
     private array $tokens;
     /** @var int[] Map from position to indentation */
     private array $indentMap;
+    /** @var string Concatenated text of all tokens */
+    private string $code;
+    /** @var int[] Map from position to offset in $code */
+    private array $offsets;
 
     /**
      * Create token stream instance.
@@ -22,7 +26,7 @@ class TokenStream {
      */
     public function __construct(array $tokens, int $tabWidth) {
         $this->tokens = $tokens;
-        $this->indentMap = $this->calcIndentMap($tabWidth);
+        $this->calcIndentMapAndOffsets($tabWidth);
     }
 
     /**
@@ -221,6 +225,15 @@ class TokenStream {
      * @return string Code corresponding to token range, adjusted for indentation
      */
     public function getTokenCode(int $from, int $to, int $indent): string {
+        if ($indent === 0) {
+            // Without indentation changes the result is a plain slice of the original code
+            if ($from >= $to) {
+                return '';
+            }
+            $offset = $this->offsets[$from];
+            return \substr($this->code, $offset, $this->offsets[$to] - $offset);
+        }
+
         $tokens = $this->tokens;
         $result = '';
         for ($pos = $from; $pos < $to; $pos++) {
@@ -248,19 +261,24 @@ class TokenStream {
      *
      * @return int[] Token position to indentation map
      */
-    private function calcIndentMap(int $tabWidth): array {
+    private function calcIndentMapAndOffsets(int $tabWidth): void {
+        $tokens = $this->tokens;
         $indentMap = [];
+        $offsets = [];
         $indent = 0;
-        foreach ($this->tokens as $i => $token) {
+        $offset = 0;
+        foreach ($tokens as $i => $token) {
             $indentMap[] = $indent;
+            $offsets[] = $offset;
+            $content = $token->text;
+            $offset += \strlen($content);
 
             if ($token->id === \T_WHITESPACE) {
-                $content = $token->text;
                 $newlinePos = \strrpos($content, "\n");
                 if (false !== $newlinePos) {
                     $indent = $this->getIndent(\substr($content, $newlinePos + 1), $tabWidth);
-                } elseif ($i === 1 && $this->tokens[0]->id === \T_OPEN_TAG &&
-                          $this->tokens[0]->text[\strlen($this->tokens[0]->text) - 1] === "\n") {
+                } elseif ($i === 1 && $tokens[0]->id === \T_OPEN_TAG &&
+                          $tokens[0]->text[\strlen($tokens[0]->text) - 1] === "\n") {
                     // Special case: Newline at the end of opening tag followed by whitespace.
                     $indent = $this->getIndent($content, $tabWidth);
                 }
@@ -269,8 +287,11 @@ class TokenStream {
 
         // Add a sentinel for one past end of the file
         $indentMap[] = $indent;
+        $offsets[] = $offset;
 
-        return $indentMap;
+        $this->indentMap = $indentMap;
+        $this->offsets = $offsets;
+        $this->code = \implode('', \array_column($tokens, 'text'));
     }
 
     private function getIndent(string $ws, int $tabWidth): int {
