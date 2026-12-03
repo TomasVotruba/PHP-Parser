@@ -233,12 +233,9 @@ abstract class ParserAbstract implements Parser {
         $tokenValue = null;
         $this->tokenPos = -1;
 
-        // Keep stack of start and end attributes. The stacks are written on every shift and
-        // reduce, so bind them to local references, which is cheaper than property access.
+        // Keep stack of start and end attributes
         $this->tokenStartStack = [];
         $this->tokenEndStack = [0];
-        $tokenStartStack = &$this->tokenStartStack;
-        $tokenEndStack = &$this->tokenEndStack;
 
         // Start off in the initial state and keep a stack of previous states
         $state = 0;
@@ -246,7 +243,6 @@ abstract class ParserAbstract implements Parser {
 
         // Semantic value stack (contains values of tokens and semantic action results)
         $this->semStack = [];
-        $semStack = &$this->semStack;
 
         // Current position in the stack(s)
         $stackPos = 0;
@@ -290,7 +286,7 @@ abstract class ParserAbstract implements Parser {
                     // Map the lexer token id to the internally used symbols.
                     $tokenValue = $token->text;
                     if (!isset($phpTokenToSymbol[$tokenId])) {
-                        throw new \RangeException(\sprintf(
+                        throw new \RangeException(sprintf(
                             'The lexer returned an invalid token (id=%d, value=%s)',
                             $tokenId, $tokenValue
                         ));
@@ -319,9 +315,9 @@ abstract class ParserAbstract implements Parser {
 
                         ++$stackPos;
                         $stateStack[$stackPos] = $state = $action;
-                        $semStack[$stackPos] = $tokenValue;
-                        $tokenStartStack[$stackPos] = $this->tokenPos;
-                        $tokenEndStack[$stackPos] = $this->tokenPos;
+                        $this->semStack[$stackPos] = $tokenValue;
+                        $this->tokenStartStack[$stackPos] = $this->tokenPos;
+                        $this->tokenEndStack[$stackPos] = $this->tokenPos;
                         $symbol = self::SYMBOL_NONE;
 
                         if ($this->errorState) {
@@ -358,7 +354,7 @@ abstract class ParserAbstract implements Parser {
                         if ($callback !== null) {
                             $callback($this, $stackPos);
                         } elseif ($ruleLength > 1) {
-                            $this->semValue = $semStack[$stackPos - $ruleLength + 1];
+                            $this->semValue = $this->semStack[$stackPos - $ruleLength + 1];
                         }
                     } catch (Error $e) {
                         if (-1 === $e->getStartLine()) {
@@ -386,17 +382,17 @@ abstract class ParserAbstract implements Parser {
                         ++$stackPos;
                         $stateStack[$stackPos] = $state;
                         if ($callback !== null) {
-                            $semStack[$stackPos] = $this->semValue;
+                            $this->semStack[$stackPos] = $this->semValue;
                         }
                     } else {
-                        $lastTokenEnd = $tokenEndStack[$stackPos + $ruleLength];
+                        $lastTokenEnd = $this->tokenEndStack[$stackPos + $ruleLength];
                         ++$stackPos;
                         $stateStack[$stackPos]     = $state;
-                        $semStack[$stackPos] = $this->semValue;
-                        $tokenEndStack[$stackPos] = $lastTokenEnd;
+                        $this->semStack[$stackPos] = $this->semValue;
+                        $this->tokenEndStack[$stackPos] = $lastTokenEnd;
                         if ($ruleLength === 0) {
                             // Empty productions use the start attributes of the lookahead token.
-                            $tokenStartStack[$stackPos] = $this->tokenPos;
+                            $this->tokenStartStack[$stackPos] = $this->tokenPos;
                         }
                     }
                 } else {
@@ -433,8 +429,8 @@ abstract class ParserAbstract implements Parser {
 
                             // We treat the error symbol as being empty, so we reset the end attributes
                             // to the end attributes of the last non-error symbol
-                            $tokenStartStack[$stackPos] = $this->tokenPos;
-                            $tokenEndStack[$stackPos] = $tokenEndStack[$stackPos - 1];
+                            $this->tokenStartStack[$stackPos] = $this->tokenPos;
+                            $this->tokenEndStack[$stackPos] = $this->tokenEndStack[$stackPos - 1];
                             break;
 
                         case 3:
@@ -502,7 +498,7 @@ abstract class ParserAbstract implements Parser {
                     && $this->action[$idx] !== $this->defaultAction
                     && $symbol !== $this->errorSymbol
                 ) {
-                    if (\count($expected) === 4) {
+                    if (count($expected) === 4) {
                         /* Too many expected tokens */
                         return [];
                     }
@@ -668,7 +664,7 @@ abstract class ParserAbstract implements Parser {
         // We only move the builtin end attributes here. This is the best we can do with the
         // knowledge we have.
         $endAttributes = ['endLine', 'endFilePos', 'endTokenPos'];
-        $lastStmt = $stmt->stmts[\count($stmt->stmts) - 1];
+        $lastStmt = $stmt->stmts[count($stmt->stmts) - 1];
         foreach ($endAttributes as $endAttribute) {
             if ($lastStmt->hasAttribute($endAttribute)) {
                 $stmt->setAttribute($endAttribute, $lastStmt->getAttribute($endAttribute));
@@ -832,7 +828,7 @@ abstract class ParserAbstract implements Parser {
         }
 
         $num = +$str;
-        if (!\is_int($num)) {
+        if (!is_int($num)) {
             return new String_($str, $attributes);
         }
 
@@ -859,14 +855,14 @@ abstract class ParserAbstract implements Parser {
                     $this->emitError(new Error(
                         'Invalid indentation - tabs and spaces cannot be mixed', $attributes
                     ));
-                } elseif (\strlen($prefix) < $indentLen && !isset($matches[2])) {
+                } elseif (strlen($prefix) < $indentLen && !isset($matches[2])) {
                     $this->emitError(new Error(
                         'Invalid body indentation level ' .
                         '(expecting an indentation level of at least ' . $indentLen . ')',
                         $attributes
                     ));
                 }
-                return substr($matches[0], \strlen($prefix));
+                return substr($matches[0], strlen($prefix));
             },
             $string
         );
@@ -930,7 +926,7 @@ abstract class ParserAbstract implements Parser {
 
             return new String_($contents, $attributes);
         } else {
-            assert(\count($contents) > 0);
+            assert(count($contents) > 0);
             if (!$contents[0] instanceof Node\InterpolatedStringPart) {
                 // If there is no leading encapsed string part, pretend there is an empty one
                 $this->stripIndentation(
@@ -1147,7 +1143,7 @@ abstract class ParserAbstract implements Parser {
     private function checkClassName(?Identifier $name, int $namePos): void {
         if (null !== $name && $name->isSpecialClassName()) {
             $this->emitError(new Error(
-                \sprintf('Cannot use \'%s\' as class name as it is reserved', $name),
+                sprintf('Cannot use \'%s\' as class name as it is reserved', $name),
                 $this->getAttributesAt($namePos)
             ));
         }
@@ -1158,7 +1154,7 @@ abstract class ParserAbstract implements Parser {
         foreach ($interfaces as $interface) {
             if ($interface->isSpecialClassName()) {
                 $this->emitError(new Error(
-                    \sprintf('Cannot use \'%s\' as interface name as it is reserved', $interface),
+                    sprintf('Cannot use \'%s\' as interface name as it is reserved', $interface),
                     $interface->getAttributes()
                 ));
             }
@@ -1170,7 +1166,7 @@ abstract class ParserAbstract implements Parser {
 
         if ($node->extends && $node->extends->isSpecialClassName()) {
             $this->emitError(new Error(
-                \sprintf('Cannot use \'%s\' as class name as it is reserved', $node->extends),
+                sprintf('Cannot use \'%s\' as class name as it is reserved', $node->extends),
                 $node->extends->getAttributes()
             ));
         }
@@ -1193,17 +1189,17 @@ abstract class ParserAbstract implements Parser {
             switch ($node->name->toLowerString()) {
                 case '__construct':
                     $this->emitError(new Error(
-                        \sprintf('Constructor %s() cannot be static', $node->name),
+                        sprintf('Constructor %s() cannot be static', $node->name),
                         $this->getAttributesAt($modifierPos)));
                     break;
                 case '__destruct':
                     $this->emitError(new Error(
-                        \sprintf('Destructor %s() cannot be static', $node->name),
+                        sprintf('Destructor %s() cannot be static', $node->name),
                         $this->getAttributesAt($modifierPos)));
                     break;
                 case '__clone':
                     $this->emitError(new Error(
-                        \sprintf('Clone method %s() cannot be static', $node->name),
+                        sprintf('Clone method %s() cannot be static', $node->name),
                         $this->getAttributesAt($modifierPos)));
                     break;
             }
@@ -1211,7 +1207,7 @@ abstract class ParserAbstract implements Parser {
 
         if ($node->flags & Modifiers::READONLY) {
             $this->emitError(new Error(
-                \sprintf('Method %s() cannot be readonly', $node->name),
+                sprintf('Method %s() cannot be readonly', $node->name),
                 $this->getAttributesAt($modifierPos)));
         }
     }
@@ -1229,7 +1225,7 @@ abstract class ParserAbstract implements Parser {
     protected function checkUseUse(UseItem $node, int $namePos): void {
         if ($node->alias && $node->alias->isSpecialClassName()) {
             $this->emitError(new Error(
-                \sprintf(
+                sprintf(
                     'Cannot use %s as %s because \'%2$s\' is a special class name',
                     $node->name, $node->alias
                 ),
@@ -1239,7 +1235,7 @@ abstract class ParserAbstract implements Parser {
     }
 
     protected function checkPropertyHooksForMultiProperty(Property $property, int $hookPos): void {
-        if (\count($property->props) > 1) {
+        if (count($property->props) > 1) {
             $this->emitError(new Error(
                 'Cannot use hooks when declaring multiple properties', $this->getAttributesAt($hookPos)));
         }
@@ -1282,7 +1278,7 @@ abstract class ParserAbstract implements Parser {
     }
 
     protected function checkConstantAttributes(Const_ $node): void {
-        if ($node->attrGroups !== [] && \count($node->consts) > 1) {
+        if ($node->attrGroups !== [] && count($node->consts) > 1) {
             $this->emitError(new Error(
                 'Cannot use attributes on multiple constants at once', $node->getAttributes()));
         }
@@ -1361,7 +1357,7 @@ abstract class ParserAbstract implements Parser {
         // T_OPEN_TAG_WITH_ECHO with dropped T_OPEN_TAG results in T_ECHO
         $tokenMap[\T_OPEN_TAG_WITH_ECHO] = static::T_ECHO;
         // T_CLOSE_TAG is equivalent to ';'
-        $tokenMap[\T_CLOSE_TAG] = \ord(';');
+        $tokenMap[\T_CLOSE_TAG] = ord(';');
 
         // We have created a map from PHP token IDs to external symbol IDs.
         // Now map them to the internal symbol ID.

@@ -2859,7 +2859,7 @@ class Php8 extends \PhpParser\ParserAbstract
             $self->postprocessList($self->semValue);
             },
             620 => static function ($self, $stackPos) {
-                 $self->semValue = $self->semStack[$stackPos-(1-1)]; $end = \count($self->semValue)-1; if ($self->semValue[$end]->value instanceof Expr\Error) array_pop($self->semValue);
+                 $self->semValue = $self->semStack[$stackPos-(1-1)]; $end = count($self->semValue)-1; if ($self->semValue[$end]->value instanceof Expr\Error) array_pop($self->semValue);
             },
             621 => null,
             622 => static function ($self, $stackPos) {

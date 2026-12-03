@@ -15,7 +15,7 @@ class VoidCastEmulator extends TokenEmulator {
     }
 
     public function emulate(string $code, array $tokens): array {
-        for ($i = 0, $c = \count($tokens); $i < $c; ++$i) {
+        for ($i = 0, $c = count($tokens); $i < $c; ++$i) {
             $token = $tokens[$i];
             if ($token->text !== '(') {
                 continue;
@@ -58,7 +58,7 @@ class VoidCastEmulator extends TokenEmulator {
     }
 
     public function reverseEmulate(string $code, array $tokens): array {
-        for ($i = 0, $c = \count($tokens); $i < $c; ++$i) {
+        for ($i = 0, $c = count($tokens); $i < $c; ++$i) {
             $token = $tokens[$i];
             if ($token->id !== \T_VOID_CAST) {
                 continue;

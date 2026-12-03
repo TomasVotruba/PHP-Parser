@@ -70,7 +70,7 @@ class Int_ extends Scalar {
 
         // use intval instead of octdec to get proper cutting behavior with malformed numbers
         $attributes['kind'] = Int_::KIND_OCT;
-        return new Int_(\intval($str, 8), $attributes);
+        return new Int_(intval($str, 8), $attributes);
     }
 
     public function getType(): string {

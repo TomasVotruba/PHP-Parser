@@ -86,13 +86,13 @@ class TokenPolyfill {
                 } else {
                     throw new \TypeError(
                         'Argument #1 ($kind) must only have elements of type string|int, ' .
-                        \gettype($entry) . ' given');
+                        gettype($entry) . ' given');
                 }
             }
             return false;
         }
         throw new \TypeError(
-            'Argument #1 ($kind) must be of type string|int|array, ' .\gettype($kind) . ' given');
+            'Argument #1 ($kind) must be of type string|int|array, ' .gettype($kind) . ' given');
     }
 
     /**

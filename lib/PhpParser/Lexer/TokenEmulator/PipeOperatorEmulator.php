@@ -16,7 +16,7 @@ class PipeOperatorEmulator extends TokenEmulator {
     }
 
     public function emulate(string $code, array $tokens): array {
-        for ($i = 0, $c = \count($tokens); $i < $c; ++$i) {
+        for ($i = 0, $c = count($tokens); $i < $c; ++$i) {
             $token = $tokens[$i];
             if ($token->text === '|' && isset($tokens[$i + 1]) && $tokens[$i + 1]->text === '>') {
                 array_splice($tokens, $i, 2, [
@@ -29,7 +29,7 @@ class PipeOperatorEmulator extends TokenEmulator {
     }
 
     public function reverseEmulate(string $code, array $tokens): array {
-        for ($i = 0, $c = \count($tokens); $i < $c; ++$i) {
+        for ($i = 0, $c = count($tokens); $i < $c; ++$i) {
             $token = $tokens[$i];
             if ($token->id === \T_PIPE) {
                 array_splice($tokens, $i, 1, [

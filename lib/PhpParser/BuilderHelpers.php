@@ -108,7 +108,7 @@ final class BuilderHelpers {
             return $name;
         }
 
-        if (\is_string($name)) {
+        if (is_string($name)) {
             if (!$name) {
                 throw new \LogicException('Name cannot be empty');
             }
@@ -118,7 +118,7 @@ final class BuilderHelpers {
             }
 
             if (0 === strpos($name, 'namespace\\')) {
-                return new Name\Relative(substr($name, \strlen('namespace\\')));
+                return new Name\Relative(substr($name, strlen('namespace\\')));
             }
 
             return new Name($name);
@@ -139,7 +139,7 @@ final class BuilderHelpers {
             return $name;
         }
 
-        if (!\is_string($name) && !($name instanceof Name)) {
+        if (!is_string($name) && !($name instanceof Name)) {
             throw new \LogicException(
                 'Name must be a string or an instance of Node\Name or Node\Expr'
             );
@@ -159,7 +159,7 @@ final class BuilderHelpers {
      * @return Name|Identifier|ComplexType The normalized type
      */
     public static function normalizeType($type) {
-        if (!\is_string($type)) {
+        if (!is_string($type)) {
             if (
                 !$type instanceof Name && !$type instanceof Identifier &&
                 !$type instanceof ComplexType
@@ -172,7 +172,7 @@ final class BuilderHelpers {
         }
 
         $nullable = false;
-        if (\strlen($type) > 0 && $type[0] === '?') {
+        if (strlen($type) > 0 && $type[0] === '?') {
             $nullable = true;
             $type = substr($type, 1);
         }
@@ -195,7 +195,7 @@ final class BuilderHelpers {
         ];
 
         $lowerType = strtolower($type);
-        if (\in_array($lowerType, $builtinTypes)) {
+        if (in_array($lowerType, $builtinTypes)) {
             $type = new Identifier($lowerType);
         } else {
             $type = self::normalizeName($type);
@@ -204,8 +204,8 @@ final class BuilderHelpers {
         $notNullableTypes = [
             'void', 'mixed', 'never',
         ];
-        if ($nullable && \in_array((string) $type, $notNullableTypes)) {
-            throw new \LogicException(\sprintf('%s type cannot be nullable', $type));
+        if ($nullable && in_array((string) $type, $notNullableTypes)) {
+            throw new \LogicException(sprintf('%s type cannot be nullable', $type));
         }
 
         return $nullable ? new NullableType($type) : $type;
@@ -224,31 +224,31 @@ final class BuilderHelpers {
             return $value;
         }
 
-        if (\is_null($value)) {
+        if (is_null($value)) {
             return new Expr\ConstFetch(
                 new Name('null')
             );
         }
 
-        if (\is_bool($value)) {
+        if (is_bool($value)) {
             return new Expr\ConstFetch(
                 new Name($value ? 'true' : 'false')
             );
         }
 
-        if (\is_int($value)) {
+        if (is_int($value)) {
             return new Scalar\Int_($value);
         }
 
-        if (\is_float($value)) {
+        if (is_float($value)) {
             return new Scalar\Float_($value);
         }
 
-        if (\is_string($value)) {
+        if (is_string($value)) {
             return new Scalar\String_($value);
         }
 
-        if (\is_array($value)) {
+        if (is_array($value)) {
             $items = [];
             $lastKey = -1;
             foreach ($value as $itemKey => $itemValue) {
@@ -288,7 +288,7 @@ final class BuilderHelpers {
             return $docComment;
         }
 
-        if (\is_string($docComment)) {
+        if (is_string($docComment)) {
             return new Comment\Doc($docComment);
         }
 

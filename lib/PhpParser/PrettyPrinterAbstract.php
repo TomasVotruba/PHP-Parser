@@ -134,8 +134,6 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
 
     /** @var TokenStream|null Original tokens for use in format-preserving pretty print */
     protected ?TokenStream $origTokens;
-    /** @var array<int, bool> Memoized isUnchanged() results, keyed by object id of the new node */
-    private array $unchangedNodes = [];
     /** @var Internal\Differ<Node> Differ for node lists */
     protected Differ $nodeListDiffer;
     /** @var array<string, bool> Map determining whether a certain character is a label character */
@@ -305,7 +303,7 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
         if ($stmts[0] instanceof Stmt\InlineHTML) {
             $p = preg_replace('/^<\?php\s+\?>\r?\n?/', '', $p);
         }
-        $lastStmt = $stmts[\count($stmts) - 1];
+        $lastStmt = $stmts[count($stmts) - 1];
         // Inline HTML that ends with "<?php" would become an opening tag at the end of the file,
         // so the opening tag that follows it is kept
         if ($lastStmt instanceof Stmt\InlineHTML && !preg_match('/<\?php$/i', $lastStmt->value)) {
@@ -510,7 +508,7 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
         $this->indent();
 
         $result = '';
-        $lastIdx = \count($nodes) - 1;
+        $lastIdx = count($nodes) - 1;
         foreach ($nodes as $idx => $node) {
             if ($node !== null) {
                 $comments = $node->getComments();
@@ -575,15 +573,13 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
 
         $this->resetState();
         $this->origTokens = new TokenStream($origTokens, $this->tabWidth);
-        $this->unchangedNodes = [];
 
         $this->preprocessNodes($stmts);
 
         $pos = 0;
         $result = $this->pArray($stmts, $origStmts, $pos, 0, 'File', 'stmts', null);
-        $this->unchangedNodes = [];
         if (null !== $result) {
-            $result .= $this->origTokens->getTokenCode($pos, \count($origTokens) - 1, 0);
+            $result .= $this->origTokens->getTokenCode($pos, count($origTokens) - 1, 0);
         } else {
             // Fallback
             // TODO Add <?php properly
@@ -631,16 +627,6 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
         $endPos = $origNode->getEndTokenPos();
         \assert($startPos >= 0 && $endPos >= 0);
 
-        // A subtree without any change prints as its original code, so copy it in one go
-        // instead of walking it. A negative indentation adjustment may get clamped for nested
-        // nodes, so that case takes the regular path.
-        if ($parentFormatPreserved || !$node instanceof Stmt\InlineHTML) {
-            $indentAdjustment = $this->indentLevel - $this->origTokens->getIndentationBefore($startPos);
-            if ($indentAdjustment >= 0 && $this->isUnchanged($node, $origNode)) {
-                return $this->origTokens->getTokenCode($startPos, $endPos + 1, $indentAdjustment);
-            }
-        }
-
         $fallbackNode = $node;
         if ($node instanceof Expr\New_ && $node->class instanceof Stmt\Class_) {
             // Normalize node structure of anonymous classes
@@ -676,7 +662,7 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
                     continue;
                 }
 
-                if (\is_array($subNode) && \is_array($origSubNode)) {
+                if (is_array($subNode) && is_array($origSubNode)) {
                     // Array subnode changed, we might be able to reconstruct it
                     $listResult = $this->pArray(
                         $subNode, $origSubNode, $pos, $indentAdjustment, $class, $subNodeName,
@@ -789,83 +775,6 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
 
         $result .= $this->origTokens->getTokenCode($pos, $endPos + 1, $indentAdjustment);
         return $result;
-    }
-
-    /**
-     * Whether p() would print the node exactly as its original code: every subnode is the clone
-     * of the original one at the same place, recursively, and no list item changed its comments.
-     */
-    private function isUnchanged(Node $node, Node $origNode): bool {
-        $id = \spl_object_id($node);
-        return $this->unchangedNodes[$id] ??= $this->computeUnchanged($node, $origNode);
-    }
-
-    private function computeUnchanged(Node $node, Node $origNode): bool {
-        if (\get_class($node) !== \get_class($origNode)) {
-            return false;
-        }
-
-        foreach ($node->getSubNodeNames() as $subNodeName) {
-            $subNode = $node->$subNodeName;
-            $origSubNode = $origNode->$subNodeName;
-
-            if ((!$subNode instanceof Node && $subNode !== null)
-                || (!$origSubNode instanceof Node && $origSubNode !== null)
-            ) {
-                if ($subNode === $origSubNode) {
-                    continue;
-                }
-                if (!\is_array($subNode) || !\is_array($origSubNode)
-                    || !$this->isListUnchanged($subNode, $origSubNode)
-                ) {
-                    return false;
-                }
-                continue;
-            }
-
-            if ($subNode === null || $origSubNode === null) {
-                if ($subNode === $origSubNode) {
-                    continue;
-                }
-                return false;
-            }
-
-            if ($subNode->getAttribute('origNode') !== $origSubNode
-                || !$this->isUnchanged($subNode, $origSubNode)
-            ) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * @param array<Node|mixed> $nodes
-     * @param array<Node|mixed> $origNodes
-     */
-    private function isListUnchanged(array $nodes, array $origNodes): bool {
-        if (\count($nodes) !== \count($origNodes)) {
-            return false;
-        }
-
-        $origNodes = \array_values($origNodes);
-        $i = 0;
-        foreach ($nodes as $node) {
-            $origNode = $origNodes[$i++];
-            if ($node === null && $origNode === null) {
-                continue;
-            }
-            if (!$node instanceof Node || !$origNode instanceof Node
-                || $node->getAttribute('origNode') !== $origNode
-                || $node->getComments() !== $origNode->getComments()
-                || !$this->isUnchanged($node, $origNode)
-            ) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     /**
@@ -1411,7 +1320,7 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
 
         $this->labelCharMap = [];
         for ($i = 0; $i < 256; $i++) {
-            $chr = \chr($i);
+            $chr = chr($i);
             $this->labelCharMap[$chr] = (bool) preg_match('/^[a-zA-Z0-9_\x80-\xff]$/', $chr);
         }
 

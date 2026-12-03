@@ -38,8 +38,8 @@ class Lexer {
             // PHP cuts error message after null byte, so need special case
             $errorMsg = 'Unexpected null byte';
         } else {
-            $errorMsg = \sprintf(
-                'Unexpected character "%s" (ASCII %d)', $chr, \ord($chr)
+            $errorMsg = sprintf(
+                'Unexpected character "%s" (ASCII %d)', $chr, ord($chr)
             );
         }
 

@@ -95,17 +95,7 @@ class NodeTraverser implements NodeTraverserInterface {
             $subNode = $node->$name;
 
             if (\is_array($subNode)) {
-                if ($subNode === []) {
-                    // Nothing to visit, and an empty array cannot change
-                    continue;
-                }
-
-                $newSubNode = $this->traverseArray($subNode);
-                // Unchanged arrays come back as the same array, which compares in O(1). Skipping
-                // the write avoids a costly dynamic property assignment.
-                if ($newSubNode !== $subNode) {
-                    $node->$name = $newSubNode;
-                }
+                $node->$name = $this->traverseArray($subNode);
                 if ($this->stopTraversal) {
                     break;
                 }
@@ -124,9 +114,7 @@ class NodeTraverser implements NodeTraverserInterface {
                 $return = $visitor->enterNode($subNode);
                 if (null !== $return) {
                     if ($return instanceof Node) {
-                        if (\get_class($return) !== \get_class($subNode)) {
-                            $this->ensureReplacementReasonable($subNode, $return);
-                        }
+                        $this->ensureReplacementReasonable($subNode, $return);
                         $subNode = $node->$name = $return;
                     } elseif (NodeVisitor::DONT_TRAVERSE_CHILDREN === $return) {
                         $traverseChildren = false;
@@ -141,7 +129,7 @@ class NodeTraverser implements NodeTraverserInterface {
                         continue 2;
                     } else {
                         throw new \LogicException(
-                            'enterNode() returned invalid value of type ' . \gettype($return)
+                            'enterNode() returned invalid value of type ' . gettype($return)
                         );
                     }
                 }
@@ -160,9 +148,7 @@ class NodeTraverser implements NodeTraverserInterface {
 
                 if (null !== $return) {
                     if ($return instanceof Node) {
-                        if (\get_class($return) !== \get_class($subNode)) {
-                            $this->ensureReplacementReasonable($subNode, $return);
-                        }
+                        $this->ensureReplacementReasonable($subNode, $return);
                         $subNode = $node->$name = $return;
                     } elseif (NodeVisitor::STOP_TRAVERSAL === $return) {
                         $this->stopTraversal = true;
@@ -177,7 +163,7 @@ class NodeTraverser implements NodeTraverserInterface {
                         );
                     } else {
                         throw new \LogicException(
-                            'leaveNode() returned invalid value of type ' . \gettype($return)
+                            'leaveNode() returned invalid value of type ' . gettype($return)
                         );
                     }
                 }
@@ -210,9 +196,7 @@ class NodeTraverser implements NodeTraverserInterface {
                 $return = $visitor->enterNode($node);
                 if (null !== $return) {
                     if ($return instanceof Node) {
-                        if (\get_class($return) !== \get_class($node)) {
-                            $this->ensureReplacementReasonable($node, $return);
-                        }
+                        $this->ensureReplacementReasonable($node, $return);
                         $nodes[$i] = $node = $return;
                     } elseif (\is_array($return)) {
                         $doNodes[] = [$i, $return];
@@ -233,7 +217,7 @@ class NodeTraverser implements NodeTraverserInterface {
                             'REPLACE_WITH_NULL can not be used if the parent structure is an array');
                     } else {
                         throw new \LogicException(
-                            'enterNode() returned invalid value of type ' . \gettype($return)
+                            'enterNode() returned invalid value of type ' . gettype($return)
                         );
                     }
                 }
@@ -252,9 +236,7 @@ class NodeTraverser implements NodeTraverserInterface {
 
                 if (null !== $return) {
                     if ($return instanceof Node) {
-                        if (\get_class($return) !== \get_class($node)) {
-                            $this->ensureReplacementReasonable($node, $return);
-                        }
+                        $this->ensureReplacementReasonable($node, $return);
                         $nodes[$i] = $node = $return;
                     } elseif (\is_array($return)) {
                         $doNodes[] = [$i, $return];
@@ -270,7 +252,7 @@ class NodeTraverser implements NodeTraverserInterface {
                             'REPLACE_WITH_NULL can not be used if the parent structure is an array');
                     } else {
                         throw new \LogicException(
-                            'leaveNode() returned invalid value of type ' . \gettype($return)
+                            'leaveNode() returned invalid value of type ' . gettype($return)
                         );
                     }
                 }

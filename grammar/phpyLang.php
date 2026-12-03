@@ -131,7 +131,7 @@ function resolveMacros($code) {
 }
 
 function assertArgs($num, $args, $name) {
-    if ($num != \count($args)) {
+    if ($num != count($args)) {
         die('Wrong argument count for ' . $name . '().');
     }
 }

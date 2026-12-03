@@ -1409,7 +1409,7 @@ list_expr:
 
 array_pair_list:
       inner_array_pair_list
-          { $$ = $1; $end = \count($$)-1; if ($$[$end]->value instanceof Expr\Error) array_pop($$); }
+          { $$ = $1; $end = count($$)-1; if ($$[$end]->value instanceof Expr\Error) array_pop($$); }
 ;
 
 comma_or_error:

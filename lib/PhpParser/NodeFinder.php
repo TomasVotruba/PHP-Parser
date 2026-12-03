@@ -19,7 +19,7 @@ class NodeFinder {
             return [];
         }
 
-        if (!\is_array($nodes)) {
+        if (!is_array($nodes)) {
             $nodes = [$nodes];
         }
 
@@ -60,7 +60,7 @@ class NodeFinder {
             return null;
         }
 
-        if (!\is_array($nodes)) {
+        if (!is_array($nodes)) {
             $nodes = [$nodes];
         }
 
