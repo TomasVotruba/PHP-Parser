@@ -28,7 +28,12 @@ bench/ab.sh HEAD 2 --only=parse --iterations=3
 
 # 4. PHPStan and coding standard, as in CI
 make phpstan && make php-cs-fixer
+
+# 5. time + memory table for the PR description
+php bench/compare.php --base=master --only=parse
 ```
+
+One optimization per branch and PR against `master`, never commit optimizations to `master` directly. The PR description includes the `bench/compare.php` table.
 
 Bench cases: `lex`, `parse`, `traverse` (NameResolver), `print` (pretty print), `fprint` (format-preserving print of an unchanged clone), `fprint-mod` (format-preserving print after sparse edits by `bench/MutatingVisitor.php`).
 
@@ -36,12 +41,11 @@ Bench cases: `lex`, `parse`, `traverse` (NameResolver), `print` (pretty print), 
 
 - Always bench with `bench/bench.sh` (`php -n`, no Xdebug, `zend.assertions=-1`). Xdebug alone doubles the times.
 - Wall time on this machine is noisy (±4%, worse when warm); compare `perf stat` instructions via `bench/ab.sh`.
-- Check both modes: `bench/ab.sh` and `MODE=jit bench/ab.sh`. A change that wins in plain PHP can lose under JIT.
+- Only plain PHP matters (no opcache, no JIT), the way CLI tools usually run.
 - GC is paused during timed runs: with 2000 ASTs alive the cycle collector would take ~50% of traverse/print time. Pass `--gc` to include it.
 
 ## Tried and rejected
 
 - Pausing GC inside `parse()`/`traverse()`: the deferred collection scans the same graph, no gain.
 - Local `$tokenPos` copy in `doParse()`: syncing around reduce callbacks costs more than it saves.
-- `array_column()` + `array_keys()` instead of PHP loops over tokens: faster without opcache, much slower with JIT, since `array_column()` reads object properties through generic handlers.
 - Inlining `getAttributes()` into generated reduce callbacks: would bypass overrides of the protected method.

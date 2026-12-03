@@ -105,19 +105,26 @@ foreach ($only as $name) {
     $fn(); // warmup
     $times = [];
     $gcTime = 0.0;
+    $peakMemory = 0;
     for ($i = 0; $i < $iterations; $i++) {
         gc_collect_cycles();
         if (!isset($opts['gc'])) {
             gc_disable();
         }
         $gcBefore = gc_status()['collector_time'] ?? 0.0;
+        // Peak memory a run needs on top of what is already allocated (needs PHP 8.2+)
+        if (function_exists('memory_reset_peak_usage')) {
+            memory_reset_peak_usage();
+        }
+        $memoryBefore = memory_get_usage();
         $start = hrtime(true);
         $fn();
         $times[] = (hrtime(true) - $start) / 1e6;
+        $peakMemory = max($peakMemory, memory_get_peak_usage() - $memoryBefore);
         $gcTime += (gc_status()['collector_time'] ?? 0.0) - $gcBefore;
         gc_enable();
     }
     sort($times);
-    printf("%-10s median %8.1f ms   min %8.1f ms   gc %4.1f%%\n",
-        $name, $times[intdiv(count($times), 2)], $times[0], 100 * $gcTime * 1000 / array_sum($times));
+    printf("%-10s median %8.1f ms   min %8.1f ms   gc %4.1f%%   peak memory %7.1f MB\n",
+        $name, $times[intdiv(count($times), 2)], $times[0], 100 * $gcTime * 1000 / array_sum($times), $peakMemory / 1e6);
 }
