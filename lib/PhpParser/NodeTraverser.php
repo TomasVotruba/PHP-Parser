@@ -95,7 +95,12 @@ class NodeTraverser implements NodeTraverserInterface {
             $subNode = $node->$name;
 
             if (\is_array($subNode)) {
-                $node->$name = $this->traverseArray($subNode);
+                $newSubNode = $this->traverseArray($subNode);
+                // Unchanged arrays come back as the same array, which compares in O(1). Skipping
+                // the write avoids a costly dynamic property assignment.
+                if ($newSubNode !== $subNode) {
+                    $node->$name = $newSubNode;
+                }
                 if ($this->stopTraversal) {
                     break;
                 }

@@ -54,7 +54,7 @@ $bytes = array_sum(array_map('strlen', $codes));
 printf("PHP %s, %d files, %.1f MB, %d iterations\n\n", PHP_VERSION, count($codes), $bytes / 1e6, $iterations);
 
 $lexer = new Lexer\Emulative();
-$asts = array_map([$parser, 'parse'], $codes);
+$asts = array_intersect($only, ['traverse', 'print']) ? array_map([$parser, 'parse'], $codes) : [];
 $printer = new Standard();
 
 $cases = [
