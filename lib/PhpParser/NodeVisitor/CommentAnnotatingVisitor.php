@@ -25,15 +25,12 @@ class CommentAnnotatingVisitor extends NodeVisitorAbstract {
 
         // Collect positions of comments. We use this to avoid traversing parts of the AST where
         // there are no comments.
-        // array_column() and array_keys() scan the tokens in C, much faster than a PHP loop.
-        $ids = \array_column($tokens, 'id');
-        $positions = \array_keys($ids, \T_COMMENT, true);
-        $docPositions = \array_keys($ids, \T_DOC_COMMENT, true);
-        if ($docPositions) {
-            $positions = \array_merge($positions, $docPositions);
-            \sort($positions);
+        foreach ($tokens as $i => $token) {
+            $id = $token->id;
+            if ($id === \T_COMMENT || $id === \T_DOC_COMMENT) {
+                $this->commentPositions[] = $i;
+            }
         }
-        $this->commentPositions = $positions;
     }
 
     public function enterNode(Node $node) {
