@@ -1,6 +1,7 @@
 <?php declare(strict_types=1);
 
-// Usage: php bench/run.php [--iterations=N] [--limit=FILES] [--only=lex,parse,traverse,print,fprint,fprint-mod] [--autoload=FILE]
+// Usage: php bench/run.php [--iterations=N] [--limit=FILES] [--only=lex,parse,traverse,print,fprint,fprint-mod] [--autoload=FILE] [--gc]
+// GC is off during timed runs by default: with all ASTs alive, cycle collection would dominate and add noise.
 
 use PhpParser\Lexer;
 use PhpParser\NodeTraverser;
@@ -13,7 +14,7 @@ use PhpParser\PrettyPrinter\Standard;
 ini_set('memory_limit', '-1');
 ini_set('xdebug.mode', 'off');
 
-$opts = $benchOpts ?? getopt('', ['iterations::', 'limit::', 'only::', 'corpus::', 'autoload::']);
+$opts = $benchOpts ?? getopt('', ['iterations::', 'limit::', 'only::', 'corpus::', 'autoload::', 'gc']);
 require $opts['autoload'] ?? __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/MutatingVisitor.php';
 $iterations = (int) ($opts['iterations'] ?? 5);
@@ -103,12 +104,20 @@ foreach ($only as $name) {
     $fn = $cases[$name];
     $fn(); // warmup
     $times = [];
+    $gcTime = 0.0;
     for ($i = 0; $i < $iterations; $i++) {
         gc_collect_cycles();
+        if (!isset($opts['gc'])) {
+            gc_disable();
+        }
+        $gcBefore = gc_status()['collector_time'] ?? 0.0;
         $start = hrtime(true);
         $fn();
         $times[] = (hrtime(true) - $start) / 1e6;
+        $gcTime += (gc_status()['collector_time'] ?? 0.0) - $gcBefore;
+        gc_enable();
     }
     sort($times);
-    printf("%-9s median %8.1f ms   min %8.1f ms\n", $name, $times[intdiv(count($times), 2)], $times[0]);
+    printf("%-10s median %8.1f ms   min %8.1f ms   gc %4.1f%%\n",
+        $name, $times[intdiv(count($times), 2)], $times[0], 100 * $gcTime * 1000 / array_sum($times));
 }
