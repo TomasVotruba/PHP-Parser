@@ -305,7 +305,7 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
         if ($stmts[0] instanceof Stmt\InlineHTML) {
             $p = preg_replace('/^<\?php\s+\?>\r?\n?/', '', $p);
         }
-        $lastStmt = $stmts[count($stmts) - 1];
+        $lastStmt = $stmts[\count($stmts) - 1];
         // Inline HTML that ends with "<?php" would become an opening tag at the end of the file,
         // so the opening tag that follows it is kept
         if ($lastStmt instanceof Stmt\InlineHTML && !preg_match('/<\?php$/i', $lastStmt->value)) {
@@ -510,7 +510,7 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
         $this->indent();
 
         $result = '';
-        $lastIdx = count($nodes) - 1;
+        $lastIdx = \count($nodes) - 1;
         foreach ($nodes as $idx => $node) {
             if ($node !== null) {
                 $comments = $node->getComments();
@@ -583,7 +583,7 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
         $result = $this->pArray($stmts, $origStmts, $pos, 0, 'File', 'stmts', null);
         $this->unchangedNodes = [];
         if (null !== $result) {
-            $result .= $this->origTokens->getTokenCode($pos, count($origTokens) - 1, 0);
+            $result .= $this->origTokens->getTokenCode($pos, \count($origTokens) - 1, 0);
         } else {
             // Fallback
             // TODO Add <?php properly
@@ -676,7 +676,7 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
                     continue;
                 }
 
-                if (is_array($subNode) && is_array($origSubNode)) {
+                if (\is_array($subNode) && \is_array($origSubNode)) {
                     // Array subnode changed, we might be able to reconstruct it
                     $listResult = $this->pArray(
                         $subNode, $origSubNode, $pos, $indentAdjustment, $class, $subNodeName,
@@ -1411,7 +1411,7 @@ abstract class PrettyPrinterAbstract implements PrettyPrinter {
 
         $this->labelCharMap = [];
         for ($i = 0; $i < 256; $i++) {
-            $chr = chr($i);
+            $chr = \chr($i);
             $this->labelCharMap[$chr] = (bool) preg_match('/^[a-zA-Z0-9_\x80-\xff]$/', $chr);
         }
 

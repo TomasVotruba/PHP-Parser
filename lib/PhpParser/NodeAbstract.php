@@ -115,7 +115,7 @@ abstract class NodeAbstract implements Node, \JsonSerializable {
      */
     public function getDocComment(): ?Comment\Doc {
         $comments = $this->getComments();
-        for ($i = count($comments) - 1; $i >= 0; $i--) {
+        for ($i = \count($comments) - 1; $i >= 0; $i--) {
             $comment = $comments[$i];
             if ($comment instanceof Comment\Doc) {
                 return $comment;
@@ -134,7 +134,7 @@ abstract class NodeAbstract implements Node, \JsonSerializable {
      */
     public function setDocComment(Comment\Doc $docComment): void {
         $comments = $this->getComments();
-        for ($i = count($comments) - 1; $i >= 0; $i--) {
+        for ($i = \count($comments) - 1; $i >= 0; $i--) {
             if ($comments[$i] instanceof Comment\Doc) {
                 // Replace existing doc comment.
                 $comments[$i] = $docComment;
@@ -153,15 +153,16 @@ abstract class NodeAbstract implements Node, \JsonSerializable {
     }
 
     public function hasAttribute(string $key): bool {
-        return array_key_exists($key, $this->attributes);
+        return \array_key_exists($key, $this->attributes);
     }
 
     public function getAttribute(string $key, $default = null) {
-        if (array_key_exists($key, $this->attributes)) {
+        if (isset($this->attributes[$key])) {
             return $this->attributes[$key];
         }
 
-        return $default;
+        // Only an attribute explicitly set to null takes this slower path
+        return \array_key_exists($key, $this->attributes) ? null : $default;
     }
 
     public function getAttributes(): array {

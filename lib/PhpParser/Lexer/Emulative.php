@@ -214,10 +214,10 @@ class Emulative extends Lexer {
                 }
 
                 if ($patchType === 'add') {
-                    $posDelta += strlen($patchText);
+                    $posDelta += \strlen($patchText);
                     $lineDelta += substr_count($patchText, "\n");
                 } elseif ($patchType === 'remove') {
-                    $posDelta -= strlen($patchText);
+                    $posDelta -= \strlen($patchText);
                     $lineDelta -= substr_count($patchText, "\n");
                 }
             }

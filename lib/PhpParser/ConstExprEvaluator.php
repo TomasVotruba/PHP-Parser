@@ -153,11 +153,11 @@ class ConstExprEvaluator {
                 $array[$this->evaluate($item->key)] = $this->evaluate($item->value);
             } elseif ($item->unpack) {
                 $unpacked = $this->evaluate($item->value);
-                if (!is_array($unpacked)) {
+                if (!\is_array($unpacked)) {
                     throw new \Error('Only arrays can be unpacked in constant expression');
                 }
                 foreach ($unpacked as $key => $value) {
-                    if (is_int($key)) {
+                    if (\is_int($key)) {
                         $array[] = $value;
                     } else {
                         $array[$key] = $value;

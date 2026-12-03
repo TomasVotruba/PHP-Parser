@@ -286,7 +286,7 @@ abstract class ParserAbstract implements Parser {
                     // Map the lexer token id to the internally used symbols.
                     $tokenValue = $token->text;
                     if (!isset($phpTokenToSymbol[$tokenId])) {
-                        throw new \RangeException(sprintf(
+                        throw new \RangeException(\sprintf(
                             'The lexer returned an invalid token (id=%d, value=%s)',
                             $tokenId, $tokenValue
                         ));
@@ -498,7 +498,7 @@ abstract class ParserAbstract implements Parser {
                     && $this->action[$idx] !== $this->defaultAction
                     && $symbol !== $this->errorSymbol
                 ) {
-                    if (count($expected) === 4) {
+                    if (\count($expected) === 4) {
                         /* Too many expected tokens */
                         return [];
                     }
@@ -664,7 +664,7 @@ abstract class ParserAbstract implements Parser {
         // We only move the builtin end attributes here. This is the best we can do with the
         // knowledge we have.
         $endAttributes = ['endLine', 'endFilePos', 'endTokenPos'];
-        $lastStmt = $stmt->stmts[count($stmt->stmts) - 1];
+        $lastStmt = $stmt->stmts[\count($stmt->stmts) - 1];
         foreach ($endAttributes as $endAttribute) {
             if ($lastStmt->hasAttribute($endAttribute)) {
                 $stmt->setAttribute($endAttribute, $lastStmt->getAttribute($endAttribute));
@@ -828,7 +828,7 @@ abstract class ParserAbstract implements Parser {
         }
 
         $num = +$str;
-        if (!is_int($num)) {
+        if (!\is_int($num)) {
             return new String_($str, $attributes);
         }
 
@@ -855,14 +855,14 @@ abstract class ParserAbstract implements Parser {
                     $this->emitError(new Error(
                         'Invalid indentation - tabs and spaces cannot be mixed', $attributes
                     ));
-                } elseif (strlen($prefix) < $indentLen && !isset($matches[2])) {
+                } elseif (\strlen($prefix) < $indentLen && !isset($matches[2])) {
                     $this->emitError(new Error(
                         'Invalid body indentation level ' .
                         '(expecting an indentation level of at least ' . $indentLen . ')',
                         $attributes
                     ));
                 }
-                return substr($matches[0], strlen($prefix));
+                return substr($matches[0], \strlen($prefix));
             },
             $string
         );
@@ -926,7 +926,7 @@ abstract class ParserAbstract implements Parser {
 
             return new String_($contents, $attributes);
         } else {
-            assert(count($contents) > 0);
+            assert(\count($contents) > 0);
             if (!$contents[0] instanceof Node\InterpolatedStringPart) {
                 // If there is no leading encapsed string part, pretend there is an empty one
                 $this->stripIndentation(
@@ -1143,7 +1143,7 @@ abstract class ParserAbstract implements Parser {
     private function checkClassName(?Identifier $name, int $namePos): void {
         if (null !== $name && $name->isSpecialClassName()) {
             $this->emitError(new Error(
-                sprintf('Cannot use \'%s\' as class name as it is reserved', $name),
+                \sprintf('Cannot use \'%s\' as class name as it is reserved', $name),
                 $this->getAttributesAt($namePos)
             ));
         }
@@ -1154,7 +1154,7 @@ abstract class ParserAbstract implements Parser {
         foreach ($interfaces as $interface) {
             if ($interface->isSpecialClassName()) {
                 $this->emitError(new Error(
-                    sprintf('Cannot use \'%s\' as interface name as it is reserved', $interface),
+                    \sprintf('Cannot use \'%s\' as interface name as it is reserved', $interface),
                     $interface->getAttributes()
                 ));
             }
@@ -1166,7 +1166,7 @@ abstract class ParserAbstract implements Parser {
 
         if ($node->extends && $node->extends->isSpecialClassName()) {
             $this->emitError(new Error(
-                sprintf('Cannot use \'%s\' as class name as it is reserved', $node->extends),
+                \sprintf('Cannot use \'%s\' as class name as it is reserved', $node->extends),
                 $node->extends->getAttributes()
             ));
         }
@@ -1189,17 +1189,17 @@ abstract class ParserAbstract implements Parser {
             switch ($node->name->toLowerString()) {
                 case '__construct':
                     $this->emitError(new Error(
-                        sprintf('Constructor %s() cannot be static', $node->name),
+                        \sprintf('Constructor %s() cannot be static', $node->name),
                         $this->getAttributesAt($modifierPos)));
                     break;
                 case '__destruct':
                     $this->emitError(new Error(
-                        sprintf('Destructor %s() cannot be static', $node->name),
+                        \sprintf('Destructor %s() cannot be static', $node->name),
                         $this->getAttributesAt($modifierPos)));
                     break;
                 case '__clone':
                     $this->emitError(new Error(
-                        sprintf('Clone method %s() cannot be static', $node->name),
+                        \sprintf('Clone method %s() cannot be static', $node->name),
                         $this->getAttributesAt($modifierPos)));
                     break;
             }
@@ -1207,7 +1207,7 @@ abstract class ParserAbstract implements Parser {
 
         if ($node->flags & Modifiers::READONLY) {
             $this->emitError(new Error(
-                sprintf('Method %s() cannot be readonly', $node->name),
+                \sprintf('Method %s() cannot be readonly', $node->name),
                 $this->getAttributesAt($modifierPos)));
         }
     }
@@ -1225,7 +1225,7 @@ abstract class ParserAbstract implements Parser {
     protected function checkUseUse(UseItem $node, int $namePos): void {
         if ($node->alias && $node->alias->isSpecialClassName()) {
             $this->emitError(new Error(
-                sprintf(
+                \sprintf(
                     'Cannot use %s as %s because \'%2$s\' is a special class name',
                     $node->name, $node->alias
                 ),
@@ -1235,7 +1235,7 @@ abstract class ParserAbstract implements Parser {
     }
 
     protected function checkPropertyHooksForMultiProperty(Property $property, int $hookPos): void {
-        if (count($property->props) > 1) {
+        if (\count($property->props) > 1) {
             $this->emitError(new Error(
                 'Cannot use hooks when declaring multiple properties', $this->getAttributesAt($hookPos)));
         }
@@ -1278,7 +1278,7 @@ abstract class ParserAbstract implements Parser {
     }
 
     protected function checkConstantAttributes(Const_ $node): void {
-        if ($node->attrGroups !== [] && count($node->consts) > 1) {
+        if ($node->attrGroups !== [] && \count($node->consts) > 1) {
             $this->emitError(new Error(
                 'Cannot use attributes on multiple constants at once', $node->getAttributes()));
         }
@@ -1357,7 +1357,7 @@ abstract class ParserAbstract implements Parser {
         // T_OPEN_TAG_WITH_ECHO with dropped T_OPEN_TAG results in T_ECHO
         $tokenMap[\T_OPEN_TAG_WITH_ECHO] = static::T_ECHO;
         // T_CLOSE_TAG is equivalent to ';'
-        $tokenMap[\T_CLOSE_TAG] = ord(';');
+        $tokenMap[\T_CLOSE_TAG] = \ord(';');
 
         // We have created a map from PHP token IDs to external symbol IDs.
         // Now map them to the internal symbol ID.

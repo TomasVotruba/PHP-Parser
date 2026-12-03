@@ -21,7 +21,7 @@ abstract class CallLike extends Expr {
      */
     public function isFirstClassCallable(): bool {
         $rawArgs = $this->getRawArgs();
-        return count($rawArgs) === 1 && current($rawArgs) instanceof VariadicPlaceholder;
+        return \count($rawArgs) === 1 && current($rawArgs) instanceof VariadicPlaceholder;
     }
 
     /**

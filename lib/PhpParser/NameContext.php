@@ -68,7 +68,7 @@ class NameContext {
             ];
 
             $this->errorHandler->handleError(new Error(
-                sprintf(
+                \sprintf(
                     'Cannot use %s%s as %s because the name is already in use',
                     $typeStringMap[$type], $name, $aliasName
                 ),
@@ -103,7 +103,7 @@ class NameContext {
         if ($type === Stmt\Use_::TYPE_NORMAL && $name->isSpecialClassName()) {
             if (!$name->isUnqualified()) {
                 $this->errorHandler->handleError(new Error(
-                    sprintf("'\\%s' is an invalid class name", $name->toString()),
+                    \sprintf("'\\%s' is an invalid class name", $name->toString()),
                     $name->getAttributes()
                 ));
             }
@@ -178,7 +178,7 @@ class NameContext {
         foreach ($this->origAliases[Stmt\Use_::TYPE_NORMAL] as $alias => $orig) {
             $lcOrig = $orig->toLowerString();
             if (0 === strpos($lcName, $lcOrig . '\\')) {
-                $possibleNames[] = new Name($alias . substr($name, strlen($lcOrig)));
+                $possibleNames[] = new Name($alias . substr($name, \strlen($lcOrig)));
             }
         }
 
@@ -216,7 +216,7 @@ class NameContext {
         $shortestName = null;
         $shortestLength = \INF;
         foreach ($possibleNames as $possibleName) {
-            $length = strlen($possibleName->toCodeString());
+            $length = \strlen($possibleName->toCodeString());
             if ($length < $shortestLength) {
                 $shortestName = $possibleName;
                 $shortestLength = $length;
@@ -264,7 +264,7 @@ class NameContext {
 
         $namespacePrefix = strtolower($this->namespace . '\\');
         if (0 === strpos($lcName, $namespacePrefix)) {
-            return new Name(substr($name, strlen($namespacePrefix)));
+            return new Name(substr($name, \strlen($namespacePrefix)));
         }
 
         return null;

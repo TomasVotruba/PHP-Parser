@@ -2833,7 +2833,7 @@ class Php7 extends \PhpParser\ParserAbstract
             $self->postprocessList($self->semValue);
             },
             619 => static function ($self, $stackPos) {
-                 $self->semValue = $self->semStack[$stackPos-(1-1)]; $end = count($self->semValue)-1; if ($self->semValue[$end]->value instanceof Expr\Error) array_pop($self->semValue);
+                 $self->semValue = $self->semStack[$stackPos-(1-1)]; $end = \count($self->semValue)-1; if ($self->semValue[$end]->value instanceof Expr\Error) array_pop($self->semValue);
             },
             620 => null,
             621 => static function ($self, $stackPos) {

@@ -22,7 +22,7 @@ final class AsymmetricVisibilityTokenEmulator extends TokenEmulator {
             \T_PROTECTED => \T_PROTECTED_SET,
             \T_PRIVATE => \T_PRIVATE_SET,
         ];
-        for ($i = 0, $c = count($tokens); $i < $c; ++$i) {
+        for ($i = 0, $c = \count($tokens); $i < $c; ++$i) {
             $token = $tokens[$i];
             if (isset($map[$token->id]) && $i + 3 < $c && $tokens[$i + 1]->text === '(' &&
                 $tokens[$i + 2]->id === \T_STRING && \strtolower($tokens[$i + 2]->text) === 'set' &&
@@ -47,7 +47,7 @@ final class AsymmetricVisibilityTokenEmulator extends TokenEmulator {
             \T_PROTECTED_SET => \T_PROTECTED,
             \T_PRIVATE_SET => \T_PRIVATE,
         ];
-        for ($i = 0, $c = count($tokens); $i < $c; ++$i) {
+        for ($i = 0, $c = \count($tokens); $i < $c; ++$i) {
             $token = $tokens[$i];
             if (isset($reverseMap[$token->id]) &&
                 \preg_match('/(public|protected|private)\((set)\)/i', $token->text, $matches)

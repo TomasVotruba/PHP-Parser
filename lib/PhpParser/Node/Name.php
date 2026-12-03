@@ -186,7 +186,7 @@ class Name extends NodeAbstract {
 
         $realOffset = $offset < 0 ? $offset + $numParts : $offset;
         if ($realOffset < 0 || $realOffset > $numParts) {
-            throw new \OutOfBoundsException(sprintf('Offset %d is out of bounds', $offset));
+            throw new \OutOfBoundsException(\sprintf('Offset %d is out of bounds', $offset));
         }
 
         if (null === $length) {
@@ -194,7 +194,7 @@ class Name extends NodeAbstract {
         } else {
             $realLength = $length < 0 ? $length + $numParts - $realOffset : $length;
             if ($realLength < 0 || $realLength > $numParts - $realOffset) {
-                throw new \OutOfBoundsException(sprintf('Length %d is out of bounds', $length));
+                throw new \OutOfBoundsException(\sprintf('Length %d is out of bounds', $length));
             }
         }
 
@@ -203,7 +203,7 @@ class Name extends NodeAbstract {
             return null;
         }
 
-        return new static(array_slice($parts, $realOffset, $realLength), $this->attributes);
+        return new static(\array_slice($parts, $realOffset, $realLength), $this->attributes);
     }
 
     /**

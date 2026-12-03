@@ -153,7 +153,7 @@ class Standard extends PrettyPrinterAbstract {
                     }
 
                     // Make sure trailing \r is not combined with following \n into CRLF.
-                    if ($node->value[strlen($node->value) - 1] !== "\r") {
+                    if ($node->value[\strlen($node->value) - 1] !== "\r") {
                         $value = $shouldIdent ? $this->indentString($node->value) : $node->value;
                         return "<<<'$label'$nl$value$nl$label{$this->docStringEndToken}";
                     }
@@ -186,7 +186,7 @@ class Standard extends PrettyPrinterAbstract {
             $label = $node->getAttribute('docLabel');
             if ($label && !$this->encapsedContainsEndLabel($node->parts, $label)) {
                 $nl = $this->phpVersion->supportsFlexibleHeredoc() ? $this->nl : $this->newline;
-                if (count($node->parts) === 1
+                if (\count($node->parts) === 1
                     && $node->parts[0] instanceof Node\InterpolatedStringPart
                     && $node->parts[0]->value === ''
                 ) {
@@ -248,9 +248,9 @@ class Standard extends PrettyPrinterAbstract {
         }
 
         // Try to find a short full-precision representation
-        $stringValue = sprintf('%.16G', $node->value);
+        $stringValue = \sprintf('%.16G', $node->value);
         if ($node->value !== (float) $stringValue) {
-            $stringValue = sprintf('%.17G', $node->value);
+            $stringValue = \sprintf('%.17G', $node->value);
         }
 
         // %G is locale dependent and there exists no locale-independent alternative. We don't want
@@ -1125,8 +1125,8 @@ class Standard extends PrettyPrinterAbstract {
             | (?<=[\xF0-\xF4][\x80-\xBF])[\x80-\xBF](?![\x80-\xBF]) # Short 4 byte sequence (2)
         )/x';
         return preg_replace_callback($regex, function ($matches): string {
-            assert(strlen($matches[0]) === 1);
-            $hex = dechex(ord($matches[0]));
+            assert(\strlen($matches[0]) === 1);
+            $hex = dechex(\ord($matches[0]));
             return '\\x' . str_pad($hex, 2, '0', \STR_PAD_LEFT);
         }, $escaped);
     }
