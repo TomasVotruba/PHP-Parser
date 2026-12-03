@@ -14,6 +14,10 @@ class TokenStream {
     private array $tokens;
     /** @var int[] Map from position to indentation */
     private array $indentMap;
+    /** @var string Concatenated text of all tokens */
+    private string $code;
+    /** @var int[]|null Map from position to offset in $code, null when the token positions can be used */
+    private ?array $offsets;
 
     /**
      * Create token stream instance.
@@ -23,6 +27,7 @@ class TokenStream {
     public function __construct(array $tokens, int $tabWidth) {
         $this->tokens = $tokens;
         $this->indentMap = $this->calcIndentMap($tabWidth);
+        $this->initCode();
     }
 
     /**
@@ -221,6 +226,20 @@ class TokenStream {
      * @return string Code corresponding to token range, adjusted for indentation
      */
     public function getTokenCode(int $from, int $to, int $indent): string {
+        if ($indent === 0) {
+            // Without indentation changes the result is a plain slice of the original code
+            if ($from >= $to) {
+                return '';
+            }
+            if ($this->offsets === null) {
+                $offset = $this->tokens[$from]->pos;
+                $end = isset($this->tokens[$to]) ? $this->tokens[$to]->pos : \strlen($this->code);
+                return \substr($this->code, $offset, $end - $offset);
+            }
+            $offset = $this->offsets[$from];
+            return \substr($this->code, $offset, $this->offsets[$to] - $offset);
+        }
+
         $tokens = $this->tokens;
         $result = '';
         for ($pos = $from; $pos < $to; $pos++) {
@@ -233,14 +252,39 @@ class TokenStream {
                 // TODO Handle non-space indentation
                 if ($indent < 0) {
                     $result .= str_replace("\n" . str_repeat(" ", -$indent), "\n", $text);
-                } elseif ($indent > 0) {
-                    $result .= str_replace("\n", "\n" . str_repeat(" ", $indent), $text);
                 } else {
-                    $result .= $text;
+                    $result .= str_replace("\n", "\n" . str_repeat(" ", $indent), $text);
                 }
             }
         }
         return $result;
+    }
+
+    /**
+     * Join the token texts, so getTokenCode() can return slices of it.
+     */
+    private function initCode(): void {
+        $tokens = $this->tokens;
+        $numTokens = \count($tokens);
+        $this->code = \implode('', \array_column($tokens, 'text'));
+
+        // Lexer tokens are contiguous, so their positions are offsets into the code. Check it
+        // cheaply at both ends and compute the offsets for any other token array.
+        if ($numTokens > 0 && $tokens[0]->pos === 0
+            && $tokens[$numTokens - 1]->pos + \strlen($tokens[$numTokens - 1]->text) === \strlen($this->code)
+        ) {
+            $this->offsets = null;
+            return;
+        }
+
+        $offsets = [];
+        $offset = 0;
+        foreach ($tokens as $token) {
+            $offsets[] = $offset;
+            $offset += \strlen($token->text);
+        }
+        $offsets[] = $offset;
+        $this->offsets = $offsets;
     }
 
     /**
